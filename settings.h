@@ -298,6 +298,16 @@
 // Debug level for autotune
 #define AUTOTUNE_DEBUG_LEVEL 1
 
+// Optional per-oscillator calibration overrides (from _shared/autotune.h).
+// DCO4 is symmetric (both Osc A and Osc B are saw/FET cores), so leaving these
+// commented uses the symmetric defaults: false / 0.50f / PIO_PARK_LEVEL_SAW / MUTE_PW_CHANNEL.
+// #define AMP_DUTY_INVERT_OSC_A false
+// #define AMP_DUTY_INVERT_OSC_B false
+// #define AMP_TARGET_DUTY_OSC_A 0.50f
+// #define AMP_TARGET_DUTY_OSC_B 0.50f
+// #define PIO_PARK_LEVEL_OSC_B  PIO_PARK_LEVEL_SAW
+// #define MUTE_PW_CHANNEL_OSC_B MUTE_PW_CHANNEL
+
 // =======================================================================
 // PRESETS OPTIONS
 // =======================================================================

@@ -51,11 +51,10 @@ void autotune_manual_task() {
   // =========================================================================
   // 1. STAGE TRANSITION DETECTOR
   // =========================================================================
-  bool stageChanged = (manualCalibrationStage != lastManualStage);
+  const bool oscChanged   = (currentDCO != lastDCO);
+  const bool stageChanged = (manualCalibrationStage != lastManualStage) || oscChanged;
 
   if (stageChanged) {
-    bool oscChanged = (currentDCO != lastDCO);
-
     // Mute all inactive oscillator range levels
     for (int i = 0; i < NUM_OSCILLATORS; i++) {
       if (i != currentDCO) {
@@ -64,9 +63,11 @@ void autotune_manual_task() {
         pio_sm_set_enabled(pioN, sm1N, false);
         pio_sm_put(pioN, sm1N, 0);
         pio_sm_exec(pioN, sm1N, pio_encode_pull(false, false));
-        
+
+        pio_park_osc_reset((uint8_t)i, osc_park_reset_level((uint8_t)i));
+
         // ADAPTATION: Update memory variable
-        write_range_pwm(i, 0);
+        write_range_pwm(i, DIV_COUNTER);
       }
     }
 
@@ -95,10 +96,11 @@ void autotune_manual_task() {
     flush_voice_pwm(); // ADAPTATION: Commit PW center to DMA
   } else {
     // Saw / Tri Stage: Mute ALL Pulse channels via DMA-safe writers
+    const uint16_t muteVal = osc_pw_mute_level(currentDCO);
     for (uint8_t ch = 0; ch < NUM_PW_CHANNELS; ch++) {
       if (PW_PINS[ch] != PW_PIN_UNASSIGNED) {
-        voice_write_pw(ch, 0); // ADAPTATION: Safe DMA-backed writer
-        PW[ch] = 0;
+        voice_write_pw(ch, muteVal); // ADAPTATION: Safe DMA-backed writer
+        PW[ch] = muteVal;
       }
     }
     flush_voice_pwm(); // ADAPTATION: Push muted PW to DMA
