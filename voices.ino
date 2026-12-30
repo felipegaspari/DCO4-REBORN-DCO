@@ -447,6 +447,24 @@ uint32_t get_osc_clk_div(uint8_t osc, float freqHz) {
   return clk_div;
 }
 
+void dco_set_osc_freq(uint8_t osc, float freqHz) {
+  if (osc >= NUM_OSCILLATORS) return;
+
+  // Classic DCO4: all oscillators (Osc A and Osc B) use PIO TXF period words.
+  PIO pioN = pio[VOICE_TO_PIO[osc]];
+  const uint sm = VOICE_TO_SM[osc];
+  if (!(freqHz > 0.0f)) {
+    pio_sm_put(pioN, sm, 0);
+    pio_sm_exec(pioN, sm, pio_encode_pull(false, false));
+    osc_last_clk_div[osc] = 0;
+    return;
+  }
+  const uint32_t clk_div = get_osc_clk_div(osc, freqHz);
+  pio_sm_put(pioN, sm, clk_div);
+  pio_sm_exec(pioN, sm, pio_encode_pull(false, false));
+  osc_last_clk_div[osc] = clk_div;
+}
+
 // Dispatch entry point: select float vs fixed-point implementation at compile
 // time.
 void SRAM_HOT(voice_task_main)() {
